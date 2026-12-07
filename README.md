@@ -1,18 +1,25 @@
 # ThinkSchool Refactoring Assignment
 
-![CI](https://github.com/<your-username>/ThinkSchool/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/siddarthshete/ThinkSchool/actions/workflows/ci.yml/badge.svg)
 
-This repository contains the refactored Order API project.
+This repository contains the refactored **Order API** project, completed as part of the ThinkSchool refactoring assignment.
 
-## Architecture
-- **Clean/Onion Architecture**: Separation of concerns into Controller, Service, and Repository layers.
-- **Technologies**: ASP.NET Core 10, Entity Framework Core 10, SQLite.
+## Project Overview
+The original project featured a monolithic `OrderController` (a "god method") with numerous code smells, including tight coupling, synchronous blocking database calls, and lack of test coverage.
 
-## Testing
-- **Unit Tests**: Located in `day-1/Order_API/tests/OrderApi.Tests.Unit/`.
-- **Integration Tests**: Located in `day-1/Order_API/tests/OrderApi.Tests.Integration/`.
+### Key Improvements (Refactoring)
+- **Clean/Onion Architecture**: Implemented separation of concerns by introducing Controller, Service, and Repository layers.
+- **Async/Await**: Replaced all synchronous Entity Framework calls with asynchronous, non-blocking equivalents (using `CancellationToken` support).
+- **Robust Error Handling**: Removed empty catch blocks and implemented proper exception handling.
+- **Test Coverage**: Added comprehensive unit tests (xUnit + Moq) and an integration test (WebApplicationFactory).
 
 ## Setup
 1. Clone this repository.
 2. Ensure you have the .NET 10.0 SDK installed.
-3. Run tests using `dotnet test`.
+3. Navigate to the project root and run tests:
+   ```bash
+   dotnet test
+   ```
+
+## Acknowledgments
+This project was refactored using Claude Code.
