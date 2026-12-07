@@ -1,6 +1,6 @@
 # ThinkSchool Refactoring Assignment
 
-![CI](https://github.com/siddarthshete/ThinkSchool/tree/main/day-1/Order_API/github/workflows/ci.yml/badge.svg)
+![CI](https://github.com/siddarthshete/ThinkSchool/tree/main/day-1/Order_API/github/workflows/ci.yml)
 
 This repository contains the refactored **Order API** project, completed as part of the ThinkSchool refactoring assignment.
 
