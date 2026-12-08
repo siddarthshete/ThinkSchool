@@ -1,5 +1,6 @@
 using Xunit;
 using Moq;
+using OrderApi.Discounts;
 using OrderApi.DTOs;
 using OrderApi.Interfaces;
 using OrderApi.Models;
@@ -32,7 +33,11 @@ public class OrderServiceTests
 
         var service = new OrderService(
             customerRepo.Object, productRepo.Object, couponRepo.Object, orderRepo.Object,
-            new DiscountService(couponRepo.Object), taxCalc.Object, payment.Object);
+            new DiscountService(new DiscountEngine(new IDiscountRule[] {
+                new VipDiscountRule(),
+                new BulkOrderDiscountRule(),
+                new CouponDiscountRule(couponRepo.Object)
+            })), taxCalc.Object, payment.Object);
 
         var request = new CreateOrderRequest
         {
@@ -62,7 +67,11 @@ public async Task CreateOrderAsync_WithMissingCustomer_ThrowsKeyNotFoundExceptio
         new Mock<IProductRepository>().Object,
         new Mock<ICouponRepository>().Object,
         new Mock<IOrderRepository>().Object,
-        new DiscountService(new Mock<ICouponRepository>().Object),
+        new DiscountService(new DiscountEngine(new IDiscountRule[] {
+            new VipDiscountRule(),
+            new BulkOrderDiscountRule(),
+            new CouponDiscountRule(new Mock<ICouponRepository>().Object)
+        })),
         new Mock<ITaxCalculator>().Object,
         new Mock<IPaymentProcessor>().Object);
 
@@ -76,6 +85,98 @@ public async Task CreateOrderAsync_WithMissingCustomer_ThrowsKeyNotFoundExceptio
     // Act & Assert
     await Assert.ThrowsAsync<KeyNotFoundException>(() => service.CreateOrderAsync(request, CancellationToken.None));
 }
+
+    // Test: validation rejects orders with negative quantity
+    [Fact]
+    public async Task CreateOrderAsync_WithNegativeQuantity_ThrowsArgumentException()
+    {
+        var customerRepo = new Mock<ICustomerRepository>();
+        customerRepo.Setup(r => r.GetCustomerByIdAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Customer { Id = 1, Name = "Alice", IsVip = false });
+
+        var productRepo = new Mock<IProductRepository>();
+        productRepo.Setup(r => r.GetProductsByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Product> { new Product { Id = 101, Name = "Widget", Price = 10, StockQuantity = 100 } });
+
+        var service = new OrderService(
+            customerRepo.Object, productRepo.Object,
+            new Mock<ICouponRepository>().Object,
+            new Mock<IOrderRepository>().Object,
+            new DiscountService(new DiscountEngine(new IDiscountRule[] {
+                new VipDiscountRule(), new BulkOrderDiscountRule(),
+                new CouponDiscountRule(new Mock<ICouponRepository>().Object)
+            })),
+            new Mock<ITaxCalculator>().Object,
+            new Mock<IPaymentProcessor>().Object);
+
+        var request = new CreateOrderRequest
+        {
+            CustomerId = 1,
+            Items = new List<OrderItemRequest> { new OrderItemRequest { ProductId = 101, Quantity = -3 } },
+            PaymentMethod = "CreditCard"
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.CreateOrderAsync(request, CancellationToken.None));
+    }
+
+    // Test: validation rejects orders with zero quantity
+    [Fact]
+    public async Task CreateOrderAsync_WithZeroQuantity_ThrowsArgumentException()
+    {
+        var customerRepo = new Mock<ICustomerRepository>();
+        customerRepo.Setup(r => r.GetCustomerByIdAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Customer { Id = 1, Name = "Alice", IsVip = false });
+
+        var productRepo = new Mock<IProductRepository>();
+        productRepo.Setup(r => r.GetProductsByIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Product> { new Product { Id = 101, Name = "Widget", Price = 10, StockQuantity = 100 } });
+
+        var service = new OrderService(
+            customerRepo.Object, productRepo.Object,
+            new Mock<ICouponRepository>().Object,
+            new Mock<IOrderRepository>().Object,
+            new DiscountService(new DiscountEngine(new IDiscountRule[] {
+                new VipDiscountRule(), new BulkOrderDiscountRule(),
+                new CouponDiscountRule(new Mock<ICouponRepository>().Object)
+            })),
+            new Mock<ITaxCalculator>().Object,
+            new Mock<IPaymentProcessor>().Object);
+
+        var request = new CreateOrderRequest
+        {
+            CustomerId = 1,
+            Items = new List<OrderItemRequest> { new OrderItemRequest { ProductId = 101, Quantity = 0 } },
+            PaymentMethod = "CreditCard"
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.CreateOrderAsync(request, CancellationToken.None));
+    }
+
+    // Test: validation rejects orders with empty items
+    [Fact]
+    public async Task CreateOrderAsync_WithEmptyItems_ThrowsArgumentException()
+    {
+        var service = new OrderService(
+            new Mock<ICustomerRepository>().Object,
+            new Mock<IProductRepository>().Object,
+            new Mock<ICouponRepository>().Object,
+            new Mock<IOrderRepository>().Object,
+            new DiscountService(new DiscountEngine(new IDiscountRule[] {
+                new VipDiscountRule(), new BulkOrderDiscountRule(),
+                new CouponDiscountRule(new Mock<ICouponRepository>().Object)
+            })),
+            new Mock<ITaxCalculator>().Object,
+            new Mock<IPaymentProcessor>().Object);
+
+        var request = new CreateOrderRequest
+        {
+            CustomerId = 1,
+            Items = new List<OrderItemRequest>(),
+            PaymentMethod = "CreditCard"
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.CreateOrderAsync(request, CancellationToken.None));
+    }
 
     [Fact]
     public async Task CreateOrderAsync_WithInsufficientStock_ThrowsInvalidOperationException()
@@ -93,7 +194,11 @@ public async Task CreateOrderAsync_WithMissingCustomer_ThrowsKeyNotFoundExceptio
             customerRepo.Object, productRepo.Object,
             new Mock<ICouponRepository>().Object,
             new Mock<IOrderRepository>().Object,
-            new DiscountService(new Mock<ICouponRepository>().Object),
+            new DiscountService(new DiscountEngine(new IDiscountRule[] {
+                new VipDiscountRule(),
+                new BulkOrderDiscountRule(),
+                new CouponDiscountRule(new Mock<ICouponRepository>().Object)
+            })),
             new Mock<ITaxCalculator>().Object,
             new Mock<IPaymentProcessor>().Object);
 
