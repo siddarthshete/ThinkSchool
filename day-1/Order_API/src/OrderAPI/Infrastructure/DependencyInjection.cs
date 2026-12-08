@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OrderApi.Data;
+using OrderApi.Discounts;
 using OrderApi.Interfaces;
 using OrderApi.Repositories;
 using OrderApi.Services;
@@ -18,6 +19,10 @@ public static class DependencyInjection
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
         services.AddScoped<ITaxCalculator, TaxCalculator>();
+        services.AddScoped<IDiscountRule, VipDiscountRule>();
+        services.AddScoped<IDiscountRule, BulkOrderDiscountRule>();
+        services.AddScoped<IDiscountRule>(sp => new CouponDiscountRule(sp.GetRequiredService<ICouponRepository>()));
+        services.AddScoped<DiscountEngine>();
         services.AddScoped<IDiscountService, DiscountService>();
         services.AddScoped<IPaymentProcessor, PaymentProcessor>();
         services.AddScoped<IOrderService, OrderService>();
